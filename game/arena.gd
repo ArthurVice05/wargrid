@@ -42,8 +42,8 @@ func _ready():
 	for i in 3500: bytes.append(int(110*sin(i*i*0.37)*exp(-i/600.0)) & 255)
 	wav.data=bytes
 	audio.stream=wav
+	add_child(net)
 	if server or client:
-		add_child(net)
 		net.configure(self,args)
 	if "--preview" in OS.get_cmdline_user_args():
 		begin()
