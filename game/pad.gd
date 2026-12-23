@@ -75,7 +75,8 @@ func sample()->Dictionary:
 	return c
 
 func label(p:Vector2,t:String,n:int,color:=Color.WHITE):
-	draw_string(ThemeDB.fallback_font,p,t,HORIZONTAL_ALIGNMENT_CENTER,0,n,color)
+	var width:=ThemeDB.fallback_font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x
+	draw_string(ThemeDB.fallback_font,p-Vector2(width/2,0),t,HORIZONTAL_ALIGNMENT_LEFT,-1,n,color)
 
 func _draw():
 	var mid:=size/2

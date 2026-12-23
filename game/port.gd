@@ -28,6 +28,8 @@ func _ready():
 	sun.rotation_degrees=Vector3(-42,-35,0)
 	sun.light_color=Color("ffe2b5")
 	sun.light_energy=1.25
+	sun.shadow_enabled=not OS.has_feature("mobile")
+	sun.directional_shadow_max_distance=52.0
 	add_child(sun)
 	var world:=WorldEnvironment.new()
 	var env:=Environment.new()
@@ -51,6 +53,8 @@ func _ready():
 		for z in range(-19,21,4):
 			box(self,Vector3(2*s,0.01,z),Vector3(0.12,0.02,2),"fabc48")
 			box(self,Vector3(15.4*s,2,z),Vector3(0.25,4,0.4),"212c38")
+		for j in range(-4,5):
+			box(self,Vector3(8*s,0.004,j*5),Vector3(15.7,0.008,0.033),"303b46")
 		for z in [-12,0,12]:
 			var p:=Vector3(9*s,1.5,z)
 			box(self,p,Vector3(4,3,6),"a94b32" if z else "235573",true)

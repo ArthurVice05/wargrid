@@ -10,6 +10,7 @@ var ticks:=0
 var wait:=0
 var active:=false
 var me:=0
+var net:=preload("res://duel_net.gd").new()
 var server:=false
 var client:=false
 var audio:=AudioStreamPlayer3D.new()
@@ -25,7 +26,10 @@ func _ready():
 	var layer:=CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(pad)
-	pad.start.connect(begin)
+	var args:=OS.get_cmdline_user_args()
+	server="--server" in args
+	client="--client" in args
+	if not client and not server: pad.start.connect(begin)
 	pad.status="TREINO OFFLINE    /    ADVERSÁRIO BOT"
 	reset_round()
 	camera.position=Vector3(10,6,18)
@@ -38,10 +42,13 @@ func _ready():
 	for i in 3500: bytes.append(int(110*sin(i*i*0.37)*exp(-i/600.0)) & 255)
 	wav.data=bytes
 	audio.stream=wav
+	if server or client:
+		add_child(net)
+		net.configure(self,args)
 	if "--preview" in OS.get_cmdline_user_args():
 		begin()
 		for i in 12: await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("D:/WargridDev/preview.png")
+		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../preview.png"))
 		get_tree().quit()
 	if "--test" in OS.get_cmdline_user_args(): smoke()
 
@@ -50,7 +57,7 @@ func begin():
 	round_no=1
 	active=true
 	pad.playing=true
-	if not pad.mobile: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	if not pad.mobile and not server: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	reset_round()
 
 func reset_round():
@@ -84,11 +91,16 @@ func bot()->Dictionary:
 
 func _physics_process(dt):
 	if not active: return
+	if client:
+		net.send_input()
+		return
+	if server: net.broadcast()
 	if wait>0:
 		wait-=1
 		if wait==0:
 			if score.max()>=3 or round_no>=5:
 				active=false
+				if server: net.finish()
 				pad.playing=false
 				Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 				pad.status=outcome()+"   •   %d × %d"%[score[me],score[1-me]]
@@ -97,8 +109,9 @@ func _physics_process(dt):
 				round_no+=1
 				reset_round()
 		return
-	var commands:=[pad.sample(),bot()]
-	for i in 2:
+	var commands:=[net.consume(0),net.consume(1)] if server else [pad.sample(),bot()]
+	for index in 2:
+		var i:int=(index+round_no)%2
 		var p:=players[i]
 		var before:=p.shots
 		var hits:=p.hits
@@ -118,7 +131,7 @@ func outcome()->String:
 	return "VITÓRIA" if score[me]>score[1-me] else "DERROTA"
 
 func _process(dt):
-	if not active: return
+	if not active or server: return
 	var p:=players[me]
 	camera.rotation=Vector3(p.pitch+p.kick,p.rotation.y,0)
 	var eye:=p.eye()
@@ -131,6 +144,7 @@ func _process(dt):
 	pad.confirmed-=dt
 	pad.info="HP %03d    /    %s    •    %s"%[p.hp,p.GUNS[p.slot].name,"RECARGA" if p.loading else str(p.ammo[p.slot])+" / "+str(p.GUNS[p.slot].mag)]
 	pad.status="VOCÊ  %d     •     %02d s     •     %d  BOT"%[score[me],ceili(ticks/30.0),score[1-me]]
+	if client: pad.status=pad.status.replace("BOT","RIVAL")
 	if wait: pad.status="FIM DO ROUND    /    %d × %d"%[score[me],score[1-me]]
 	pad.queue_redraw()
 
@@ -154,5 +168,18 @@ func smoke():
 	c.move=Vector2(10,0)
 	for i in 150: p.simulate(c,1.0/30)
 	assert(p.position.x<16 and p.position.x>5)
+	p.position=Vector3(9,0,17)
+	players[1].position=Vector3(9,0,6)
+	assert(p.ray(p.eye(),players[1].eye()).get("collider") is StaticBody3D)
+	assert(p.ammo[0]==30)
+	for i in 2:
+		c.swap=true
+		p.simulate(c,1.0/30)
+		c.swap=false
+		c.fire=true
+		p.simulate(c,1.0/30)
+		assert(p.ammo[p.slot]==p.GUNS[p.slot].mag-1)
+		c.fire=false
+		for j in 8: p.simulate(c,1.0/30)
 	print("PASS DUEL")
 	get_tree().quit()
