@@ -6,3 +6,13 @@ build/
 .env*
 *.log
 export_credentials.cfg
+/Unity/Library/
+/Unity/Temp/
+/Unity/Logs/
+/Unity/obj/
+/Unity/UserSettings/
+/Unity/Builds/
+*.csproj
+*.sln
+*.slnx
+.vs/

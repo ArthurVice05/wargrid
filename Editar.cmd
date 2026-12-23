@@ -1,3 +1,11 @@
 @echo off
+setlocal
 cd /d "%~dp0"
-start "" "D:\WargridDev\engine\Godot_v4.8-stable_win64.exe" --editor --path game
+set "TEMP=D:\WargridDev\Temp"
+set "TMP=%TEMP%"
+set "UPM_CACHE_ROOT=D:\WargridDev\UPM"
+if exist "D:\WargridDev\UnityEditor\Editor\Unity.exe" (
+  start "" "D:\WargridDev\UnityEditor\Editor\Unity.exe" -projectPath "%CD%\Unity"
+) else (
+  unity open "%CD%\Unity"
+)

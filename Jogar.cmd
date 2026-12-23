@@ -1,3 +1,8 @@
 @echo off
+setlocal
 cd /d "%~dp0"
-start "" "D:\WargridDev\engine\Godot_v4.8-stable_win64.exe" --path game
+if exist "D:\WargridDev\BuildUnity\Windows\Wargrid.exe" (
+  start "" "D:\WargridDev\BuildUnity\Windows\Wargrid.exe"
+) else (
+  call Editar.cmd
+)
